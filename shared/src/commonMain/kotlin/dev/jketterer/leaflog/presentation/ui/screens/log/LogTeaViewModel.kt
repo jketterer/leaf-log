@@ -334,8 +334,16 @@ class LogTeaViewModel(
             rinsed = prefill.rinsed,
             prefillSource = if (source != null) PrefillSource.None else prefill.source,
             sourceBrew = source,
-        )
+        ).withoutErrors()
     }
+
+    /** Errors belong to what was typed, so fields filled afresh drop them, or Start stays hidden. */
+    private fun LogTeaState.withoutErrors() = copy(
+        teaQuantityError = null,
+        waterQuantityError = null,
+        temperatureError = null,
+        brewingTimeError = null,
+    )
 
     /** Adjust from a Brew again sheet: [sessionId]'s tea and vessel, filled from it. */
     private suspend fun selectSourceSession(sessionId: String) {
@@ -371,7 +379,7 @@ class LogTeaViewModel(
                 prefillSource = PrefillSource.None,
                 sourceBrew = null,
                 hasUnsavedChanges = true,
-            )
+            ).withoutErrors()
         }
     }
 

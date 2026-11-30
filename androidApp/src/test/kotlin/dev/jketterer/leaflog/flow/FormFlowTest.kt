@@ -27,6 +27,8 @@ import leaf_log.shared.generated.resources.field_location_optional
 import leaf_log.shared.generated.resources.field_tea_name_required
 import leaf_log.shared.generated.resources.field_tea_quantity
 import leaf_log.shared.generated.resources.field_temperature
+import leaf_log.shared.generated.resources.last_time
+import leaf_log.shared.generated.resources.begin_session
 import leaf_log.shared.generated.resources.log_session
 import leaf_log.shared.generated.resources.more_options
 import leaf_log.shared.generated.resources.navigate_up
@@ -142,6 +144,22 @@ class FormFlowTest : FlowTest() {
         scrollTo(field(text(Res.string.field_tea_quantity)) and hasText("4"))
         scrollTo(isSelected() and hasText("Gaiwan"))
         waitFor("Dragon Well")
+    }
+
+    @Test
+    fun `Log Tea refilled from a past brew after a field was cleared can begin`() {
+        launch()
+        click(text(Res.string.open_menu))
+        click(text(Res.string.log_session))
+        waitFor("Dragon Well")
+        compose.onAllNodes(hasClickAction() and hasText("Dragon Well"))[0].performClick()
+        type(text(Res.string.field_tea_quantity), "")
+        waitUntilGone(text(Res.string.begin_session))
+
+        click(text(Res.string.last_time))
+
+        waitFor(field(text(Res.string.field_tea_quantity)) and hasText("5"))
+        click(text(Res.string.begin_session))
     }
 
     @Test

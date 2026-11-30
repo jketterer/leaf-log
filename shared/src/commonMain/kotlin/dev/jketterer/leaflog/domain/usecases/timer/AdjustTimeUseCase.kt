@@ -7,8 +7,10 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Use case to adjust the timer's duration. A timer not yet started stops at one second, since
- * Start needs a duration; one already counting stops at zero, which completes it.
+ * The timer's ± buttons. Before Start they change the steep's length, stopping at one second since
+ * Start needs a duration. Once started, taking time off skips ahead, as when the tea was poured
+ * before Start, so the steep keeps its length; adding time lengthens it. Either way the time left
+ * stops at zero, which completes it.
  */
 class AdjustTimeUseCase(
     private val clock: Clock,
@@ -17,25 +19,20 @@ class AdjustTimeUseCase(
         currentState: TimerState,
         adjustment: Duration,
     ): Result<TimerState> {
-        val remaining = when (currentState.status) {
+        val now = clock.now()
+        val adjusted = when (currentState.status) {
             TimerStatus.NOT_STARTED -> {
-                val adjusted = (currentState.totalDuration + adjustment).coerceAtLeast(1.seconds)
-                return Result.success(
-                    currentState.copy(totalDuration = adjusted, remainingDuration = adjusted),
-                )
+                val length = (currentState.totalDuration + adjustment).coerceAtLeast(1.seconds)
+                currentState.copy(totalDuration = length, remainingDuration = length)
             }
-            // The clock stopped at the pause, so time spent paused isn't counted
-            TimerStatus.PAUSED -> currentState.remainingDuration
-            TimerStatus.RUNNING -> currentState.resolvedAt(clock.now()).remainingDuration
             TimerStatus.COMPLETE -> return Result.failure(IllegalStateException("Timer is complete"))
+            // The clock stopped at a pause, so time spent paused isn't counted
+            else -> if (adjustment < Duration.ZERO) {
+                currentState.skippedAhead(-adjustment, now)
+            } else {
+                currentState.withLength(currentState.totalDuration + adjustment, now)
+            }
         }
-
-        val newRemaining = (remaining + adjustment).coerceAtLeast(Duration.ZERO)
-        return Result.success(
-            currentState.copy(
-                totalDuration = currentState.totalDuration - remaining + newRemaining,
-                remainingDuration = newRemaining,
-            ),
-        )
+        return Result.success(adjusted)
     }
 }

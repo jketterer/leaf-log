@@ -24,6 +24,27 @@ class AdjustTimeUseCaseTest {
     }
 
     @Test
+    fun `taking time off a running timer skips ahead without shortening the steep`() {
+        val start = Instant.fromEpochMilliseconds(0)
+        val adjustTime = AdjustTimeUseCase(
+            object : Clock {
+                override fun now() = start + 5.seconds
+            },
+        )
+        val running = TimerState(
+            totalDuration = 30.seconds,
+            remainingDuration = 30.seconds,
+            status = TimerStatus.RUNNING,
+            startedAt = start,
+        )
+
+        val adjusted = adjustTime(running, (-10).seconds).getOrThrow()
+
+        assertEquals(30.seconds, adjusted.totalDuration)
+        assertEquals(15.seconds, adjusted.remainingDuration)
+    }
+
+    @Test
     fun `adjusting a paused timer leaves the time spent paused out`() {
         // Paused 12s into a 30s steep, then left paused for a long while
         val paused = TimerState(

@@ -213,7 +213,9 @@ class TimerService(
      */
     fun onTimeAdjusted(state: TimerState) {
         if (state.status == TimerStatus.RUNNING) {
-            notificationService.scheduleCompletionAlarm(state)
+            if (notificationPreferences.value.timerCompletionNotificationsEnabled) {
+                notificationService.scheduleCompletionAlarm(state)
+            }
             scheduleSessionReminder(state)
         }
     }

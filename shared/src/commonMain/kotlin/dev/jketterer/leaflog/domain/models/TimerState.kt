@@ -90,6 +90,26 @@ data class TimerState(
         )
     }
 
+    /**
+     * The steep's whole length set to [length]. What has brewed by [now] stays brewed, so the time
+     * left moves by the difference; a length already brewed past leaves none.
+     */
+    fun withLength(length: Duration, now: Instant): TimerState {
+        val brewed = resolvedAt(now).elapsed
+        val remaining = (length - brewed).coerceAtLeast(Duration.ZERO)
+        return copy(totalDuration = brewed + remaining, remainingDuration = remaining)
+    }
+
+    /**
+     * For a started timer whose steep began [by] before Start: the time left drops and the length
+     * stays, the start moving back to when the steep began.
+     */
+    fun skippedAhead(by: Duration, now: Instant): TimerState {
+        val remaining = resolvedAt(now).remainingDuration
+        val skipped = by.coerceAtMost(remaining)
+        return copy(remainingDuration = remaining - skipped, startedAt = startedAt?.minus(skipped))
+    }
+
     /** Completes the timer at [now]. One stopped early ran for what had [elapsed], not its total. */
     fun completedAt(now: Instant): TimerState {
         val resolved = resolvedAt(now)

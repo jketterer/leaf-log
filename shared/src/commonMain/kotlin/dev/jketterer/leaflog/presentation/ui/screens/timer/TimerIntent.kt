@@ -37,6 +37,7 @@ sealed interface TimerIntent {
 
     // Edit session parameters
     data object EditSession : TimerIntent
+    data class EditBrewingTimeChanged(val duration: Duration) : TimerIntent
     data class EditTemperatureChanged(val celsius: Double?) : TimerIntent
     data class EditWaterQuantityChanged(val milliliters: Double?) : TimerIntent
     data class EditTeaQuantityChanged(val grams: Double?) : TimerIntent

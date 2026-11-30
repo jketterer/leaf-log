@@ -33,6 +33,7 @@ data class TimerScreenState(
     val showDiscardSessionConfirmation: Boolean = false,
     val showResetConfirmation: Boolean = false,
     val showEditSheet: Boolean = false,
+    val editBrewingTime: Duration = Duration.ZERO,
     val editTemperatureCelsius: Double? = null,
     val editWaterQuantityMl: Double? = null,
     val editTeaQuantityGrams: Double? = null,
@@ -55,7 +56,8 @@ data class TimerScreenState(
         get() {
             val session = session ?: return false
             val steep = session.currentSteep
-            return editTemperatureCelsius != steep.temperatureCelsius ||
+            return editBrewingTime != timerState.totalDuration ||
+                    editTemperatureCelsius != steep.temperatureCelsius ||
                     editWaterQuantityMl != steep.waterQuantityMl ||
                     editWaterType != session.session.waterType ||
                     editIsTeaBag != (session.session.teaQuantityGrams == null) ||

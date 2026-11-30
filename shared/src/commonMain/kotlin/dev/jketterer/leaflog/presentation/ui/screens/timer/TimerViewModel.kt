@@ -123,6 +123,7 @@ class TimerViewModel(
             is TimerIntent.QuickAddTea -> quickAddTea(intent.name, intent.teaTypeId)
 
             is TimerIntent.EditSession -> openEditSheet()
+            is TimerIntent.EditBrewingTimeChanged -> _state.update { it.copy(editBrewingTime = intent.duration) }
             is TimerIntent.EditTemperatureChanged -> _state.update { it.copy(editTemperatureCelsius = intent.celsius) }
             is TimerIntent.EditWaterQuantityChanged -> _state.update { it.copy(editWaterQuantityMl = intent.milliliters) }
             is TimerIntent.EditTeaQuantityChanged -> _state.update { it.copy(editTeaQuantityGrams = intent.grams) }
@@ -380,18 +381,20 @@ class TimerViewModel(
         viewModelScope.launch {
             // 1. Call use case - validates and calculates adjusted state
             adjustTimeUseCase(timerService.getCurrentState(), adjustment)
-                .onSuccess { newState ->
-                    // 2. Update TimerService with adjusted state
-                    timerService.updateState(newState)
-
-                    // 3. Reschedule completion alarm for new duration
-                    timerService.onTimeAdjusted(newState)
-
-                    // 4. Persist adjusted state so it survives process death
-                    persist(newState)
-                }
+                .onSuccess { applyAdjusted(it) }
                 .onFailure { messages.failure(it, Res.string.couldnt_adjust_timer) }
         }
+    }
+
+    // A running timer with no time left is completed by its countdown, a paused one here
+    private suspend fun applyAdjusted(adjusted: TimerState) {
+        timerService.updateState(adjusted)
+        if (adjusted.canResume && adjusted.remainingDuration == Duration.ZERO) {
+            completeNow()
+            return
+        }
+        timerService.onTimeAdjusted(adjusted)
+        persist(adjusted)
     }
 
     private fun showResetConfirmation() {
@@ -465,6 +468,7 @@ class TimerViewModel(
         _state.update {
             it.copy(
                 showEditSheet = true,
+                editBrewingTime = it.timerState.totalDuration,
                 editTemperatureCelsius = steep.temperatureCelsius,
                 editWaterQuantityMl = steep.waterQuantityMl,
                 editTeaQuantityGrams = session.session.teaQuantityGrams?.toDouble(),
@@ -483,21 +487,29 @@ class TimerViewModel(
         val isTeaBag = currentState.editIsTeaBag
         val teaQuantityGrams = currentState.editTeaQuantityGrams?.toFloat()
         val waterType = currentState.editWaterType
+        val length = currentState.editBrewingTime.takeIf { it != currentState.timerState.totalDuration }
 
         _state.update { it.copy(showEditSheet = false) }
 
         viewModelScope.launch {
-            if (temperatureCelsius != steep.temperatureCelsius || waterQuantityMl != steep.waterQuantityMl) {
+            if (length != null || temperatureCelsius != steep.temperatureCelsius ||
+                waterQuantityMl != steep.waterQuantityMl
+            ) {
+                // The plan takes the length too, so Reset goes back to it
                 editSteepUseCase(steep.id) {
                     it.copy(
+                        brewingTime = length ?: it.brewingTime,
                         temperatureCelsius = temperatureCelsius,
                         waterQuantityMl = waterQuantityMl,
                     )
-                }.onFailure { e ->
-                    messages.failure(e, Res.string.couldnt_save_changes)
-                    return@launch
                 }
+                    .onSuccess { updated -> _state.update { it.copy(session = updated) } }
+                    .onFailure { e ->
+                        messages.failure(e, Res.string.couldnt_save_changes)
+                        return@launch
+                    }
             }
+            if (length != null) resizeTimer(length)
             editSessionUseCase(session.session.id) {
                 it.copy(
                     teaQuantityGrams = if (isTeaBag) null else teaQuantityGrams ?: it.teaQuantityGrams,
@@ -507,6 +519,20 @@ class TimerViewModel(
                 .onSuccess { updated -> _state.update { it.copy(session = updated) } }
                 .onFailure { messages.failure(it, Res.string.couldnt_save_changes) }
         }
+    }
+
+    // What has brewed stays brewed, so a length already passed leaves no time. The steep may
+    // have finished while its plan saved, and a finished timer isn't resized
+    private suspend fun resizeTimer(length: Duration) {
+        val session = _state.value.session ?: return
+        val timer = timerService.getCurrentState()
+        if (timer.sessionId != session.session.id ||
+            timer.steepNumber != session.currentSteep.number ||
+            timer.isComplete
+        ) return
+        // The plan the next steep follows learns from this one's length
+        val next = nextSteepTime(session, resolvePlanUseCase(session))
+        applyAdjusted(timer.withLength(length, clock.now()).copy(nextSteepDuration = next))
     }
 
     // Already brewed before Start, Finish early after. The collector above sees COMPLETE and

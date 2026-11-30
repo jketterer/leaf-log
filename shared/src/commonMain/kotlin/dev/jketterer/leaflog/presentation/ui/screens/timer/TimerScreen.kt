@@ -325,6 +325,8 @@ private fun TimerContent(
     // Edit session parameters sheet
     if (state.showEditSheet && state.editWaterType != null) {
         BrewParametersSheet(
+            brewingTime = state.editBrewingTime,
+            onBrewingTimeChanged = { onIntent(TimerIntent.EditBrewingTimeChanged(it)) },
             temperatureCelsius = state.editTemperatureCelsius,
             waterQuantityMl = state.editWaterQuantityMl,
             hasChanges = state.hasEditChanges,

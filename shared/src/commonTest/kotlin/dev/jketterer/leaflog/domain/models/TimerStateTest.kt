@@ -48,6 +48,54 @@ class TimerStateTest {
         assertEquals(12.seconds, paused.completedAt(START + 300.seconds).elapsed)
     }
 
+    @Test
+    fun `skipping ahead keeps the length and moves the start back`() {
+        val running = TimerState(
+            totalDuration = 30.seconds,
+            remainingDuration = 30.seconds,
+            status = TimerStatus.RUNNING,
+            startedAt = START,
+        )
+
+        val skipped = running.skippedAhead(10.seconds, START + 5.seconds)
+
+        assertEquals(30.seconds, skipped.totalDuration)
+        assertEquals(15.seconds, skipped.remainingDuration)
+        assertEquals(START - 10.seconds, skipped.startedAt)
+        // The countdown re-derives from the start, and must land where the skip did
+        assertEquals(15.seconds, skipped.resolvedAt(START + 5.seconds).remainingDuration)
+    }
+
+    @Test
+    fun `skipping past the time left leaves none`() {
+        val running = TimerState(
+            totalDuration = 30.seconds,
+            remainingDuration = 30.seconds,
+            status = TimerStatus.RUNNING,
+            startedAt = START,
+        )
+
+        val skipped = running.skippedAhead(60.seconds, START + 25.seconds)
+
+        assertEquals(Duration.ZERO, skipped.remainingDuration)
+        assertEquals(30.seconds, skipped.totalDuration)
+    }
+
+    @Test
+    fun `a length shorter than what has brewed keeps what brewed and leaves no time`() {
+        val running = TimerState(
+            totalDuration = 30.seconds,
+            remainingDuration = 30.seconds,
+            status = TimerStatus.RUNNING,
+            startedAt = START,
+        )
+
+        val shortened = running.withLength(10.seconds, START + 12.seconds)
+
+        assertEquals(12.seconds, shortened.totalDuration)
+        assertEquals(Duration.ZERO, shortened.remainingDuration)
+    }
+
     private companion object {
         val START = Instant.fromEpochMilliseconds(1_000_000)
     }

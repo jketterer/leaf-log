@@ -24,8 +24,10 @@ import leaf_log.shared.generated.resources.cancel
 import leaf_log.shared.generated.resources.discard
 import leaf_log.shared.generated.resources.discard_changes_title
 import leaf_log.shared.generated.resources.edit_parameters
+import leaf_log.shared.generated.resources.field_seconds
 import leaf_log.shared.generated.resources.field_water_quantity
 import leaf_log.shared.generated.resources.navigate_up
+import leaf_log.shared.generated.resources.pause
 import leaf_log.shared.generated.resources.rating_out_of_five
 import leaf_log.shared.generated.resources.review_done
 import leaf_log.shared.generated.resources.review_finish_session
@@ -148,6 +150,53 @@ class BrewLoopFlowTest : FlowTest() {
         waitUntilGone(text(Res.string.discard_changes_title))
         assertAbsent("150 mL")
         assertEquals(before, session().currentSteep.waterQuantityMl, 0.0)
+    }
+
+    @Test
+    fun `a steep skipped ahead finishes sooner and keeps its whole length`() {
+        launch()
+        beginSession("Dragon Well")
+        click(text(Res.string.start_brewing))
+
+        // Poured 10s before Start
+        click("-10s")
+        clock.advance(20.seconds)
+
+        waitFor(text(Res.string.review_how_was_steep_n, 1))
+        assertEquals(30.seconds, session().currentSteep.actualTime)
+    }
+
+    @Test
+    fun `skipping past what a paused steep has left finishes it`() {
+        launch()
+        beginSession("Dragon Well")
+        click(text(Res.string.start_brewing))
+        clock.advance(25.seconds)
+        click(text(Res.string.pause))
+
+        click("-10s")
+
+        waitFor(text(Res.string.review_how_was_steep_n, 1))
+        assertEquals(30.seconds, session().currentSteep.actualTime)
+    }
+
+    @Test
+    fun `a length changed mid steep becomes the plan and the timer's`() {
+        launch()
+        beginSession("Dragon Well")
+        click(text(Res.string.start_brewing))
+        click(text(Res.string.edit_parameters))
+
+        val seconds = hasSetTextAction() and hasText(text(Res.string.field_seconds))
+        waitFor(seconds)
+        compose.onNode(seconds).performTextReplacement("40")
+        click(text(Res.string.save))
+
+        waitUntil("the steep plans 40s") { session().currentSteep.brewingTime == 40.seconds }
+        clock.advance(30.seconds)
+        assertAbsent(text(Res.string.review_how_was_steep_n, 1))
+        clock.advance(10.seconds)
+        waitFor(text(Res.string.review_how_was_steep_n, 1))
     }
 
     @Test

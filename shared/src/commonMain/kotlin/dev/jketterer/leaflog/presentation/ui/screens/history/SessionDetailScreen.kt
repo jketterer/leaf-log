@@ -295,7 +295,7 @@ private fun SessionDetailDialogs(
     val editingSteep = state.session?.steeps?.firstOrNull { it.id == state.editingSteepId }
     if (editingSteep != null) {
         SteepEditSheet(
-            steep = editingSteep,
+            steep = editingSteep.copy(tags = state.editTags),
             rating = state.editRating,
             notes = state.editNotes,
             vocabulary = state.vocabulary,

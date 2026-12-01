@@ -26,8 +26,10 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import leaf_log.shared.generated.resources.Res
 import leaf_log.shared.generated.resources.couldnt_create_tag
@@ -149,10 +151,13 @@ class SessionReviewViewModel(
     // Kept current, so details filled in from the card take it away on return, a new name included
     private fun followTea(sessionId: String, teaId: String) {
         viewModelScope.launch {
-            teaRepository.getByIdFlow(teaId).collect { tea ->
-                val header = header(sessionId, tea, _state.value.vessel)
-                _state.update { it.copy(tea = tea, header = header) }
-            }
+            teaRepository.getByIdFlow(teaId)
+                // Every rating rewrites the tea's average, which nothing here shows
+                .distinctUntilChanged { old, new -> old?.copy(averageRating = new?.averageRating) == new }
+                .collect { tea ->
+                    val header = header(sessionId, tea, _state.value.vessel)
+                    _state.update { it.copy(tea = tea, header = header) }
+                }
         }
     }
 
@@ -181,16 +186,24 @@ class SessionReviewViewModel(
 
     private fun toggleTag(tagId: String) {
         val id = _state.value.editingSteepId ?: return
-        editSteep(id) { it.copy(tags = it.tags.toggled(tagId)) }
+        // Saved as shown, so a failed write or a sheet opened before one landed can't leave them apart
+        val tags = _state.updateAndGet { it.copy(editTags = it.editTags.toggled(tagId)) }.editTags
+        editSteep(id) { it.copy(tags = tags) }
     }
 
     /** Makes the tag and puts it on the steep being edited. */
     private fun createTag(name: String) {
+        val steepId = _state.value.editingSteepId ?: return
         viewModelScope.launch {
             try {
                 val tag = tastingTagRepository.createCustom(name)
                 _state.update { it.copy(vocabulary = it.vocabulary + tag) }
-                toggleTag(tag.id)
+                // The sheet may have moved to another steep while the tag was made
+                if (_state.value.editingSteepId == steepId) {
+                    toggleTag(tag.id)
+                } else {
+                    editSteep(steepId) { it.copy(tags = it.tags.toggled(tag.id)) }
+                }
             } catch (e: Exception) {
                 messages.failure(e, Res.string.couldnt_create_tag)
             }
@@ -203,7 +216,8 @@ class SessionReviewViewModel(
             it.copy(
                 editingSteepId = steepId,
                 editRating = steep.rating ?: 0f,
-                editNotes = steep.notes ?: ""
+                editNotes = steep.notes ?: "",
+                editTags = steep.tags,
             )
         }
     }

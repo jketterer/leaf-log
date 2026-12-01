@@ -2,6 +2,7 @@ package dev.jketterer.leaflog.presentation.ui.screens.sessionreview
 
 import dev.jketterer.leaflog.domain.models.BrewingVessel
 import dev.jketterer.leaflog.domain.models.SessionWithSteeps
+import dev.jketterer.leaflog.domain.models.SteepTag
 import dev.jketterer.leaflog.domain.models.TastingTag
 import dev.jketterer.leaflog.domain.models.Tea
 import dev.jketterer.leaflog.domain.models.needsDetails
@@ -24,6 +25,8 @@ data class SessionReviewState(
     val editingSteepId: String? = null,
     val editRating: Float = 0f,
     val editNotes: String = "",
+    // Shown as tapped, ahead of the write
+    val editTags: List<SteepTag> = emptyList(),
     val isLoading: Boolean = true,
 ) {
     /** A quick-added tea, never filled in, gets a card asking for the rest. */

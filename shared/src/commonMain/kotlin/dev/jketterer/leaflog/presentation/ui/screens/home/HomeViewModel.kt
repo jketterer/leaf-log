@@ -8,8 +8,6 @@ import dev.jketterer.leaflog.domain.models.InProgressSessionDetails
 import dev.jketterer.leaflog.domain.models.SessionStatus
 import dev.jketterer.leaflog.domain.models.SessionWithSteeps
 import dev.jketterer.leaflog.domain.models.TastingTag
-import dev.jketterer.leaflog.domain.models.Tea
-import dev.jketterer.leaflog.domain.models.TeaType
 import dev.jketterer.leaflog.domain.models.TimerState
 import dev.jketterer.leaflog.domain.models.TimerStatus
 import dev.jketterer.leaflog.domain.models.dominantTags
@@ -33,6 +31,7 @@ import dev.jketterer.leaflog.presentation.ui.messages.UiText
 import dev.jketterer.leaflog.presentation.ui.navigation.NavRoute
 import dev.jketterer.leaflog.presentation.ui.viewmodel.createBrewAgainDelegate
 import dev.jketterer.leaflog.presentation.ui.viewmodel.createInProgressSessionDelegate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -44,6 +43,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -326,6 +326,7 @@ class HomeViewModel(
         _state.mapNotNull { it.today }
             .distinctUntilChanged()
             .flatMapLatest { getDailyStatsUseCase(it) }
+            .flowOn(Dispatchers.Default)
             .catch { e ->
                 messages.failure(e, Res.string.couldnt_load)
                 loaded.value = true
@@ -342,30 +343,26 @@ class HomeViewModel(
             teaRepository.getAllFlow(),
             teaTypeRepository.getAllFlow(),
             tastingTagRepository.getAllFlow(),
-            ::RecentSessionsData,
-        )
+        ) { sessions, teas, types, vocabulary ->
+            val teaMap = teas.associateBy { it.id }
+            val typeMap = types.associateBy { it.id }
+            sessions.map { session ->
+                val tea = teaMap[session.session.teaId]
+                SessionWithTeaData(
+                    session = session,
+                    teaName = tea?.name ?: "Unknown Tea",
+                    tags = session.dominantTags(vocabulary),
+                    teaTypeColorHex = tea?.teaTypeId?.let { typeMap[it]?.colorHex },
+                )
+            }
+        }
+            .flowOn(Dispatchers.Default)
             .catch { e ->
                 messages.failure(e, Res.string.couldnt_load)
                 loaded.value = true
             }
-            .collect { (sessions, teas, types, vocabulary) ->
-                val teaMap = teas.associateBy { it.id }
-                val typeMap = types.associateBy { it.id }
-
-                _state.update {
-                    it.copy(
-                        recentSessionsWithTea = sessions.map { session ->
-                            val tea = teaMap[session.session.teaId]
-                            SessionWithTeaData(
-                                session = session,
-                                teaName = tea?.name ?: "Unknown Tea",
-                                tags = session.dominantTags(vocabulary),
-                                teaTypeColorHex = tea?.teaTypeId?.let { typeMap[it]?.colorHex },
-                            )
-                        },
-                        isEmpty = sessions.isEmpty(),
-                    )
-                }
+            .collect { recent ->
+                _state.update { it.copy(recentSessionsWithTea = recent, isEmpty = recent.isEmpty()) }
                 loaded.value = true
             }
     }
@@ -373,6 +370,7 @@ class HomeViewModel(
     private suspend fun collectInProgressCount(loaded: MutableStateFlow<Boolean>) {
         teaSessionRepository.getInProgressSessionsFlow()
             .map { it.size }
+            .flowOn(Dispatchers.Default)
             .catch { e ->
                 Logger.w(tag = "Home") { "Failed to load in-progress count: ${e.message}" }
                 loaded.value = true
@@ -398,6 +396,7 @@ class HomeViewModel(
                 vesselName = vessel?.name ?: "Unknown Vessel",
             )
         }
+            .flowOn(Dispatchers.Default)
             .catch { e ->
                 Logger.w(tag = "Home") { "Failed to load most recent in-progress session: ${e.message}" }
                 loaded.value = true
@@ -426,6 +425,7 @@ class HomeViewModel(
             vesselRepository.getAllFlow(),
             ::brewAgainCards,
         )
+            .flowOn(Dispatchers.Default)
             .catch { e ->
                 Logger.w(tag = "Home") { "Failed to load brew again cards: ${e.message}" }
                 loaded.value = true
@@ -477,13 +477,6 @@ data class SessionWithTeaData(
     val teaName: String = "Unknown Tea",
     val tags: List<TastingTag> = emptyList(),
     val teaTypeColorHex: String? = null,
-)
-
-private data class RecentSessionsData(
-    val sessions: List<SessionWithSteeps>,
-    val teas: List<Tea>,
-    val types: List<TeaType>,
-    val vocabulary: List<TastingTag>,
 )
 
 sealed interface HomeNavEvent {

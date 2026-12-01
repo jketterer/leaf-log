@@ -6,6 +6,7 @@ import dev.jketterer.leaflog.data.mappers.toEntity
 import dev.jketterer.leaflog.domain.models.BrewingVessel
 import dev.jketterer.leaflog.domain.repositories.BrewingVesselRepository
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -56,7 +57,7 @@ class BrewingVesselRepositoryImpl(
     }
 
     override suspend fun getActive(): List<BrewingVessel> {
-        return brewingVesselDao.getActive().map { it.toBrewingVessel() }
+        return getActiveFlow().first()
     }
 
     override suspend fun countActive(): Int {

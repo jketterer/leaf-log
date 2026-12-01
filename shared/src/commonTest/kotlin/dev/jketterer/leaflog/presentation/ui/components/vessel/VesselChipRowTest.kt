@@ -41,4 +41,18 @@ class VesselChipRowTest {
 
         assertEquals(listOf("a", "b"), vesselsToOffer(active, vessel("b")).map { it.id })
     }
+
+    @Test
+    fun `the chips are the first five vessels`() {
+        val vessels = (1..7).map { vessel("v$it") }
+
+        assertEquals(listOf("v1", "v2", "v3", "v4", "v5"), vesselChips(vessels, vessels[2]).map { it.id })
+    }
+
+    @Test
+    fun `a vessel picked from further down leads the chips`() {
+        val vessels = (1..7).map { vessel("v$it") }
+
+        assertEquals(listOf("v7", "v1", "v2", "v3", "v4", "v5"), vesselChips(vessels, vessels[6]).map { it.id })
+    }
 }

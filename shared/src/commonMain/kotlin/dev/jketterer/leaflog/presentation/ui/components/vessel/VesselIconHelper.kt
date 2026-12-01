@@ -1,8 +1,49 @@
 package dev.jketterer.leaflog.presentation.ui.components.vessel
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
+import coil3.compose.AsyncImage
+import dev.jketterer.leaflog.data.local.ImageStorage
+import dev.jketterer.leaflog.domain.models.BrewingVessel
+
+/** The vessel's photo cropped to [shape], or its icon when it has none or there's no [imageStorage]. */
+@Composable
+internal fun VesselImage(
+    vessel: BrewingVessel,
+    imageStorage: ImageStorage?,
+    size: Dp,
+    shape: Shape = MaterialTheme.shapes.small,
+    tint: Color = LocalContentColor.current,
+) {
+    if (vessel.imagePath != null && imageStorage != null) {
+        AsyncImage(
+            model = imageStorage.resolveImagePath(vessel.imagePath),
+            contentDescription = null,
+            modifier = Modifier
+                .size(size)
+                .clip(shape),
+            contentScale = ContentScale.Crop,
+        )
+    } else {
+        Icon(
+            painter = VesselIconHelper.getIconForVessel(vessel.iconName),
+            contentDescription = null,
+            modifier = Modifier.size(size),
+            tint = tint,
+        )
+    }
+}
 
 object VesselIconHelper {
     @Composable

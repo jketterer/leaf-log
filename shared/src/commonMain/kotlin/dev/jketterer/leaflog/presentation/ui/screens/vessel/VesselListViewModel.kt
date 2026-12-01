@@ -8,6 +8,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import leaf_log.shared.generated.resources.Res
@@ -47,7 +48,10 @@ class VesselListViewModel(
             _state.update { it.copy(isLoading = true) }
             try {
                 val flow = if (_state.value.showArchived) {
-                    brewingVesselRepository.getAllFlow()
+                    // The active ones keep their order, so showing archived only adds to the end
+                    combine(brewingVesselRepository.getActiveFlow(), brewingVesselRepository.getAllFlow()) { active, all ->
+                        active + all.filter { it.isArchived }
+                    }
                 } else {
                     brewingVesselRepository.getActiveFlow()
                 }

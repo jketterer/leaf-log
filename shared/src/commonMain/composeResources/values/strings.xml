@@ -135,6 +135,8 @@
     <string name="header_tea_type">Tea type</string>
     <string name="header_tea">Tea</string>
     <string name="header_vessel">Vessel</string>
+    <!-- The chip past the vessels last brewed in, and the sheet it opens -->
+    <string name="all_vessels">All vessels</string>
     <string name="header_date_range">Date range</string>
     <string name="header_minimum_rating">Minimum rating</string>
     <string name="history_filters">Filters</string>

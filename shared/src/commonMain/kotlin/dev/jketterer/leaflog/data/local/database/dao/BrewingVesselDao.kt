@@ -59,23 +59,24 @@ interface BrewingVesselDao {
     @Query("SELECT COUNT(*) FROM brewing_vessel WHERE deletedAt IS NULL")
     suspend fun count(): Int
 
+    /** Most recently brewed in or added first, so the ones in use lead a picker. */
     @Query(
         """
         SELECT * FROM brewing_vessel
         WHERE deletedAt IS NULL AND isArchived = 0
-        ORDER BY displayOrder ASC, name ASC
+        ORDER BY MAX(
+            COALESCE(
+                (
+                    SELECT MAX(timestamp) FROM tea_session
+                    WHERE vesselId = brewing_vessel.id AND parentSessionId IS NULL AND deletedAt IS NULL
+                ),
+                0
+            ),
+            createdAt
+        ) DESC, displayOrder ASC, name ASC
     """
     )
     fun getActiveFlow(): Flow<List<BrewingVesselEntity>>
-
-    @Query(
-        """
-        SELECT * FROM brewing_vessel
-        WHERE deletedAt IS NULL AND isArchived = 0
-        ORDER BY displayOrder ASC, name ASC
-    """
-    )
-    suspend fun getActive(): List<BrewingVesselEntity>
 
     @Query("SELECT COUNT(*) FROM brewing_vessel WHERE deletedAt IS NULL AND isArchived = 0")
     suspend fun countActive(): Int

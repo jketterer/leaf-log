@@ -3,8 +3,10 @@ package dev.jketterer.leaflog.flow
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyChild
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToKeyAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -12,14 +14,17 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import dev.jketterer.leaflog.domain.models.WaterType
 import dev.jketterer.leaflog.domain.repositories.TeaSessionRepository
 import dev.jketterer.leaflog.domain.usecases.CreateTeaUseCase
 import dev.jketterer.leaflog.domain.usecases.InitializeDefaultsUseCase
+import dev.jketterer.leaflog.domain.usecases.vessel.CreateBrewingVesselUseCase
 import kotlinx.coroutines.runBlocking
 import leaf_log.shared.generated.resources.Res
+import leaf_log.shared.generated.resources.all_vessels
 import leaf_log.shared.generated.resources.cancel
 import leaf_log.shared.generated.resources.discard
 import leaf_log.shared.generated.resources.discard_changes_title
@@ -215,6 +220,30 @@ class BrewLoopFlowTest : FlowTest() {
         }
         waitUntilGone(text(Res.string.save))
         waitFor(hasText("Teapot", substring = true))
+    }
+
+    @Test
+    fun `a vessel past the first few is picked from All vessels and leads the chips`() {
+        runBlocking {
+            listOf("Shiboridashi", "Houhin", "Yixing").forEach {
+                koin.get<CreateBrewingVesselUseCase>()(name = it).getOrThrow()
+            }
+        }
+        launch()
+        beginSession("Dragon Well")
+        click(text(Res.string.start_brewing))
+        click(text(Res.string.edit_parameters))
+
+        // The session's gaiwan, the new three and the teapot fill the row, the chip past its edge
+        val row = hasScrollToKeyAction() and hasAnyChild(hasText("Gaiwan"))
+        waitFor(row)
+        compose.onNode(row).performScrollToKey("all_vessels")
+        click(text(Res.string.all_vessels))
+        click("Mug")
+        waitFor(hasText("Mug") and isSelected())
+        click(text(Res.string.save))
+
+        waitUntil("the session is brewed in the mug") { session().session.vesselId == "mug" }
     }
 
     @Test

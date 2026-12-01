@@ -1,7 +1,6 @@
 package dev.jketterer.leaflog.presentation.ui.screens.steepcomplete
 
 import dev.jketterer.leaflog.domain.models.BrewingPlan
-import dev.jketterer.leaflog.domain.models.BrewingVessel
 import dev.jketterer.leaflog.domain.models.SessionWithSteeps
 import dev.jketterer.leaflog.domain.models.TastingTag
 import kotlin.time.Duration
@@ -16,10 +15,6 @@ internal fun finishLeads(session: SessionWithSteeps, plan: BrewingPlan): Boolean
 /** The steep after the current one, as the lock screen offers it: none when Finish leads. */
 internal fun nextSteepTime(session: SessionWithSteeps, plan: BrewingPlan): Duration? =
     plan.timeOf(session.currentSteep.number + 1).takeUnless { finishLeads(session, plan) }
-
-/** The water a swapped-in [vessel] starts with: its capacity, or [current] when it has none. */
-internal fun waterForVessel(current: Double?, vessel: BrewingVessel): Double? =
-    vessel.capacityMl?.toDouble() ?: current
 
 /** How many tags the review offers ready to tap, before More. */
 internal const val TAG_SUGGESTIONS = 8

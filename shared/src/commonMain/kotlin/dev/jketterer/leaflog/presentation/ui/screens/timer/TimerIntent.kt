@@ -1,5 +1,6 @@
 package dev.jketterer.leaflog.presentation.ui.screens.timer
 
+import dev.jketterer.leaflog.domain.models.BrewingVessel
 import dev.jketterer.leaflog.domain.models.WaterType
 import kotlin.time.Duration
 
@@ -43,6 +44,7 @@ sealed interface TimerIntent {
     data class EditTeaQuantityChanged(val grams: Double?) : TimerIntent
     data class EditTeaBagModeChanged(val isTeaBag: Boolean) : TimerIntent
     data class EditWaterTypeChanged(val waterType: WaterType) : TimerIntent
+    data class EditVesselChanged(val vessel: BrewingVessel) : TimerIntent
     data object ConfirmEditSession : TimerIntent
     data object CancelEditSession : TimerIntent
 }

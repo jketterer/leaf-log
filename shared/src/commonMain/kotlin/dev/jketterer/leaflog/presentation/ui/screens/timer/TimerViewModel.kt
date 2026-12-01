@@ -25,6 +25,7 @@ import dev.jketterer.leaflog.domain.usecases.timer.RestoreTimerStateUseCase
 import dev.jketterer.leaflog.domain.usecases.timer.ResumeTimerUseCase
 import dev.jketterer.leaflog.domain.usecases.timer.StartTimerUseCase
 import dev.jketterer.leaflog.presentation.ui.components.session.TeaHeaderInfo
+import dev.jketterer.leaflog.presentation.ui.components.vessel.waterForVessel
 import dev.jketterer.leaflog.presentation.ui.messages.UiMessages
 import dev.jketterer.leaflog.presentation.ui.navigation.NavRoute
 import dev.jketterer.leaflog.presentation.ui.screens.steepcomplete.nextSteepTime
@@ -96,6 +97,15 @@ class TimerViewModel(
         if (sessionId == null) initializeQuickTimer() else initialize(sessionId)
     }
 
+    // Kept current, since the entry outlives a trip to add or archive a vessel
+    private fun collectVessels() {
+        viewModelScope.launch {
+            brewingVesselRepository.getActiveFlow().collect { active ->
+                _state.update { it.copy(activeVessels = active) }
+            }
+        }
+    }
+
     fun onIntent(intent: TimerIntent) {
         when (intent) {
             is TimerIntent.StartTimer -> startTimer()
@@ -135,6 +145,14 @@ class TimerViewModel(
             }
 
             is TimerIntent.EditWaterTypeChanged -> _state.update { it.copy(editWaterType = intent.waterType) }
+            // The vessel already picked keeps the water typed for it
+            is TimerIntent.EditVesselChanged -> _state.update {
+                if (intent.vessel.id == it.editVessel?.id) return@update it
+                it.copy(
+                    editVessel = intent.vessel,
+                    editWaterQuantityMl = waterForVessel(it.editWaterQuantityMl, intent.vessel),
+                )
+            }
             is TimerIntent.ConfirmEditSession -> confirmEditSession()
             is TimerIntent.CancelEditSession -> _state.update { it.copy(showEditSheet = false) }
         }
@@ -164,6 +182,7 @@ class TimerViewModel(
 
     // Takes a steep's id too: steep 1's id is the session's, and older notifications carry a steep's
     private fun initialize(id: String) {
+        collectVessels()
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
 
@@ -474,6 +493,7 @@ class TimerViewModel(
                 editTeaQuantityGrams = session.session.teaQuantityGrams?.toDouble(),
                 editIsTeaBag = session.session.teaQuantityGrams == null,
                 editWaterType = session.session.waterType,
+                editVessel = it.vessel,
             )
         }
     }
@@ -487,6 +507,7 @@ class TimerViewModel(
         val isTeaBag = currentState.editIsTeaBag
         val teaQuantityGrams = currentState.editTeaQuantityGrams?.toFloat()
         val waterType = currentState.editWaterType
+        val vessel = currentState.editVessel
         val length = currentState.editBrewingTime.takeIf { it != currentState.timerState.totalDuration }
 
         _state.update { it.copy(showEditSheet = false) }
@@ -514,9 +535,19 @@ class TimerViewModel(
                 it.copy(
                     teaQuantityGrams = if (isTeaBag) null else teaQuantityGrams ?: it.teaQuantityGrams,
                     waterType = waterType ?: it.waterType,
+                    vesselId = vessel?.id ?: it.vesselId,
                 )
             }
-                .onSuccess { updated -> _state.update { it.copy(session = updated) } }
+                .onSuccess { updated ->
+                    val shown = vessel ?: currentState.vessel
+                    _state.update {
+                        it.copy(
+                            session = updated,
+                            vessel = shown,
+                            header = it.header?.copy(vesselName = shown?.name),
+                        )
+                    }
+                }
                 .onFailure { messages.failure(it, Res.string.couldnt_save_changes) }
         }
     }

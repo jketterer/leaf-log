@@ -200,6 +200,24 @@ class BrewLoopFlowTest : FlowTest() {
     }
 
     @Test
+    fun `a vessel picked mid steep is saved with its water and named in the header`() {
+        launch()
+        beginSession("Dragon Well")
+        click(text(Res.string.start_brewing))
+        click(text(Res.string.edit_parameters))
+
+        click("Teapot")
+        click(text(Res.string.save))
+
+        waitUntil("the session is brewed in the teapot with its 400 mL") {
+            val session = session()
+            session.session.vesselId == "teapot" && session.currentSteep.waterQuantityMl == 400.0
+        }
+        waitUntilGone(text(Res.string.save))
+        waitFor(hasText("Teapot", substring = true))
+    }
+
+    @Test
     fun `a water type picked mid steep is saved with the session`() {
         launch()
         beginSession("Dragon Well")

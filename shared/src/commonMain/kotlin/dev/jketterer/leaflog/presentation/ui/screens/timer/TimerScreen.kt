@@ -343,6 +343,9 @@ private fun TimerContent(
             onWaterTypeSelected = { onIntent(TimerIntent.EditWaterTypeChanged(it)) },
             onSave = { onIntent(TimerIntent.ConfirmEditSession) },
             onDismiss = { onIntent(TimerIntent.CancelEditSession) },
+            vessels = state.vessels,
+            selectedVessel = state.editVessel,
+            onVesselSelected = { onIntent(TimerIntent.EditVesselChanged(it)) },
         )
     }
 }

@@ -1,10 +1,8 @@
 package dev.jketterer.leaflog.presentation.ui.screens.steepcomplete
 
 import dev.jketterer.leaflog.domain.models.BrewingPlan
-import dev.jketterer.leaflog.domain.models.BrewingVessel
 import dev.jketterer.leaflog.domain.models.SteepTag
 import dev.jketterer.leaflog.domain.models.TastingTag
-import dev.jketterer.leaflog.presentation.ui.components.common.PreviewInstant
 import dev.jketterer.leaflog.presentation.ui.components.common.previewSession
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -20,17 +18,6 @@ class SteepCompleteActionsTest {
     private fun withSource(planSessionId: String? = null) = previewSession().let {
         it.copy(session = it.session.copy(planSessionId = planSessionId))
     }
-
-    private fun vessel(capacityMl: Int?) = BrewingVessel(
-        id = "v",
-        name = "Gaiwan",
-        iconName = null,
-        capacityMl = capacityMl,
-        isSystemDefault = false,
-        displayOrder = 0,
-        createdAt = PreviewInstant,
-        updatedAt = PreviewInstant,
-    )
 
     @Test
     fun `finish leads a single steep brew again`() {
@@ -61,16 +48,6 @@ class SteepCompleteActionsTest {
     @Test
     fun `a session with no plan offers the same steep again`() {
         assertEquals(180.seconds, nextSteepTime(withSource(), single))
-    }
-
-    @Test
-    fun `a vessel's capacity replaces the water`() {
-        assertEquals(120.0, waterForVessel(200.0, vessel(capacityMl = 120)))
-    }
-
-    @Test
-    fun `a vessel with no capacity leaves the water`() {
-        assertEquals(200.0, waterForVessel(200.0, vessel(capacityMl = null)))
     }
 
     private val vocabulary = listOf("floral", "fruity", "honey", "roasted", "sweet", "smooth").map {

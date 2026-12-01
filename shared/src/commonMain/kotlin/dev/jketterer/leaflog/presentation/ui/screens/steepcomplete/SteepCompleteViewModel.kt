@@ -20,6 +20,8 @@ import dev.jketterer.leaflog.domain.usecases.session.EditSteepUseCase
 import dev.jketterer.leaflog.domain.usecases.session.FinishSessionUseCase
 import dev.jketterer.leaflog.domain.usecases.session.ResolvePlanUseCase
 import dev.jketterer.leaflog.presentation.ui.components.session.TeaHeaderInfo
+import dev.jketterer.leaflog.presentation.ui.components.vessel.vesselsToOffer
+import dev.jketterer.leaflog.presentation.ui.components.vessel.waterForVessel
 import dev.jketterer.leaflog.presentation.ui.messages.UiMessages
 import dev.jketterer.leaflog.presentation.ui.navigation.NavRoute
 import dev.jketterer.leaflog.presentation.ui.viewmodel.DebouncedSave
@@ -135,7 +137,9 @@ class SteepCompleteViewModel(
 
             is SteepCompleteIntent.EditTeaBagModeChanged -> _state.update { it.copy(editIsTeaBag = intent.isTeaBag) }
             is SteepCompleteIntent.EditWaterTypeChanged -> _state.update { it.copy(editWaterType = intent.waterType) }
+            // The vessel already picked keeps the water typed for it
             is SteepCompleteIntent.EditVesselChanged -> _state.update {
+                if (intent.vessel.id == it.editVessel?.id) return@update it
                 it.copy(
                     editVessel = intent.vessel,
                     editWaterQuantityMl = waterForVessel(it.editWaterQuantityMl, intent.vessel),
@@ -177,9 +181,7 @@ class SteepCompleteViewModel(
                 val teaSessions = allSessions.filter { it.session.teaId == session.session.teaId }
                 val vocabulary = tastingTagRepository.getAll()
                 val steep = session.currentSteep
-                val vessels = brewingVesselRepository.getActive().let { active ->
-                    if (vessel == null || active.any { it.id == vessel.id }) active else active + vessel
-                }
+                val vessels = vesselsToOffer(brewingVesselRepository.getActive(), vessel)
 
                 _state.update {
                     it.copy(
@@ -377,7 +379,14 @@ class SteepCompleteViewModel(
                 )
             }
                 .onSuccess { updated ->
-                    _state.update { it.copy(session = updated, vessel = editVessel ?: it.vessel) }
+                    val shown = editVessel ?: currentState.vessel
+                    _state.update {
+                        it.copy(
+                            session = updated,
+                            vessel = shown,
+                            header = it.header?.copy(vesselName = shown?.name),
+                        )
+                    }
                     planNextSteep(updated)
                 }
                 .onFailure { messages.failure(it, Res.string.couldnt_save_changes) }

@@ -26,6 +26,14 @@ import dev.jketterer.leaflog.presentation.ui.components.common.PreviewInstant
 import dev.jketterer.leaflog.presentation.ui.theme.LeafLogTheme
 import org.koin.compose.koinInject
 
+/** The water a swapped-in [vessel] starts with: its capacity, or [current] when it has none. */
+internal fun waterForVessel(current: Double?, vessel: BrewingVessel): Double? =
+    vessel.capacityMl?.toDouble() ?: current
+
+/** The vessels a brew can be moved to: the [active] ones, and its [current] one though archived. */
+internal fun vesselsToOffer(active: List<BrewingVessel>, current: BrewingVessel?): List<BrewingVessel> =
+    if (current == null || active.any { it.id == current.id }) active else active + current
+
 /** The vessels as a row of chips, each with its picture; one tap picks it. Scrolls once they don't fit. */
 @Composable
 fun VesselChipRow(

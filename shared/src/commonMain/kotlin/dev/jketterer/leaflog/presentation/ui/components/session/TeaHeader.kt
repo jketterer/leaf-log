@@ -1,5 +1,6 @@
 package dev.jketterer.leaflog.presentation.ui.components.session
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,14 +69,17 @@ fun TeaHeader(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            vesselName?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            // A vessel changed mid-session swaps in place
+            AnimatedContent(targetState = vesselName, label = "vessel_name") { name ->
+                if (name != null) {
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

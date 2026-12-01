@@ -9,6 +9,7 @@ import dev.jketterer.leaflog.domain.models.TimerStatus
 import dev.jketterer.leaflog.domain.models.UserPreferences
 import dev.jketterer.leaflog.domain.models.WaterType
 import dev.jketterer.leaflog.presentation.ui.components.session.TeaHeaderInfo
+import dev.jketterer.leaflog.presentation.ui.components.vessel.vesselsToOffer
 import kotlin.time.Duration
 
 /**
@@ -23,6 +24,7 @@ data class TimerScreenState(
     /** From the route until the session loads, so the header shows on the first frame. */
     val header: TeaHeaderInfo? = null,
     val vessel: BrewingVessel? = null,
+    val activeVessels: List<BrewingVessel> = emptyList(),
     /** A timer with no session, so nothing it times is recorded. */
     val isQuickTimer: Boolean = false,
     val showEndTimerConfirmation: Boolean = false,
@@ -39,6 +41,7 @@ data class TimerScreenState(
     val editTeaQuantityGrams: Double? = null,
     val editIsTeaBag: Boolean = false,
     val editWaterType: WaterType? = null,
+    val editVessel: BrewingVessel? = null,
     /** The system's permission: without it, a timer finishing in the background makes no sound. */
     val notificationsOff: Boolean = false,
     val isLoading: Boolean = false,
@@ -51,6 +54,10 @@ data class TimerScreenState(
     val warnsNotificationsOff: Boolean
         get() = notificationsOff && userPreferences.timerCompletionNotificationsEnabled
 
+    /** The vessels the edit sheet offers, the session's own among them though archived. */
+    val vessels: List<BrewingVessel>
+        get() = vesselsToOffer(activeVessels, vessel)
+
     /** Whether the edit sheet holds anything the session doesn't, so closing it would lose it. */
     val hasEditChanges: Boolean
         get() {
@@ -60,6 +67,7 @@ data class TimerScreenState(
                     editTemperatureCelsius != steep.temperatureCelsius ||
                     editWaterQuantityMl != steep.waterQuantityMl ||
                     editWaterType != session.session.waterType ||
+                    editVessel?.id != vessel?.id ||
                     editIsTeaBag != (session.session.teaQuantityGrams == null) ||
                     !editIsTeaBag && editTeaQuantityGrams?.toFloat() != session.session.teaQuantityGrams
         }

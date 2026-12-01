@@ -16,6 +16,31 @@ Build numbers are automatic: Xcode Cloud on iOS, a UTC timestamp on Android.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-01
+
+Less to fix mid-brew: skip ahead, swap the vessel on the timer, and fill in a quick-added tea later.
+
+### Added
+
+- Session Review asks for the details of a tea quick-added mid-brew: a card offers to fill in where
+  it's from, who made it and when you bought it, until you do or the tea has a few sessions.
+- The timer's brew parameters sheet changes the vessel too, as Steep Complete's does.
+
+### Changed
+
+- Taking time off a started timer skips ahead, for tea poured before you tapped Start: the time
+  left drops and the steep keeps its full length. Adding time still lengthens it.
+- Vessel chips lead with the vessels you last brewed in or added, five of them, with the rest
+  behind All vessels. A vessel picked from there takes the front of the row.
+
+### Fixed
+
+- Picking where to start from in Log Tea, a past brew or scratch, clears errors left by what you'd
+  typed, which kept Start hidden.
+- A tasting tag tapped at Session Review shows at once, and one you create lands on the steep you
+  made it for.
+- Home builds its list of recent sessions off the main thread.
+
 ## [0.10.0] - 2026-11-19
 
 A vessel page that shows what you brew in it.

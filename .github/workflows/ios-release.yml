@@ -1,0 +1,82 @@
+name: iOS Release
+
+# Pushing a v<X.Y.Z> tag builds, signs and uploads that commit to TestFlight. A manual dispatch
+# sends a test build from any branch without tagging. Either way the version is VERSION_NAME in
+# version.properties; releasing to testers and to the App Store stays manual in App Store Connect.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+env:
+  # Build number = run_number + BUILD_OFFSET. 68 = Xcode Cloud's last build at the switchover,
+  # whose numbers this workflow doesn't inherit.
+  BUILD_OFFSET: 68
+
+# One run per tag (or branch, for test builds); never cancel an in-flight upload.
+concurrency:
+  group: ios-release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    runs-on: xcode-27 # App Store Connect requires the iOS 27 SDK from April 2027
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version (a tag must match version.properties)
+        id: version
+        run: |
+          VERSION=$(sed -n 's/^VERSION_NAME=//p' version.properties)
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "${GITHUB_REF_NAME#v}" != "$VERSION" ]; then
+            echo "::error::tag $GITHUB_REF_NAME != version.properties $VERSION"; exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # The Xcode build phase runs Gradle to build the shared framework
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      # Kotlin/Native's LLVM and sysroot come from JetBrains' CDN; keep them between runs
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: pip3 install codemagic-cli-tools
+
+      # Create the distribution cert + App Store profiles via the ASC API (the app's identifier
+      # matches the widget's too), install them into a throwaway keychain, and wire manual
+      # signing. use-profiles generates $HOME/export_options.plist.
+      - name: Fetch signing files + configure signing
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          CERTIFICATE_PRIVATE_KEY: ${{ secrets.CERTIFICATE_PRIVATE_KEY }}
+        run: |
+          app-store-connect fetch-signing-files dev.jketterer.leaflog \
+            --type IOS_APP_STORE --create --delete-stale-profiles
+          keychain initialize
+          keychain add-certificates
+          xcode-project use-profiles --project iosApp/iosApp.xcodeproj \
+            --code-signing-setup-verbose-logging
+
+      - name: Build & publish to TestFlight
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          BUILD_NUMBER=$(( GITHUB_RUN_NUMBER + BUILD_OFFSET ))
+          echo "::notice::iOS $VERSION ($BUILD_NUMBER) from ${GITHUB_SHA::7}"
+          xcode-project build-ipa \
+            --project iosApp/iosApp.xcodeproj --scheme iosApp \
+            --archive-xcargs "COMPILER_INDEX_STORE_ENABLE=NO CURRENT_PROJECT_VERSION=$BUILD_NUMBER"
+          app-store-connect publish --path "$(find build/ios/ipa -name '*.ipa' | head -1)"

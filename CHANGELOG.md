@@ -11,7 +11,8 @@ Releasing a version:
    in user-facing language, and open a new empty "Unreleased".
 3. Commit as `chore: release x.y.z`.
 4. `git tag -a vx.y.z -m "x.y.z"`, then `git push --follow-tags`.
-Build numbers are automatic: Xcode Cloud on iOS, a UTC timestamp on Android.
+The tag push builds and uploads iOS to TestFlight (.github/workflows/ios-release.yml).
+Build numbers are automatic: the workflow run on iOS, a UTC timestamp on Android.
 -->
 
 ## [Unreleased]

@@ -84,4 +84,25 @@ class TeaTest {
     fun `a tea never brewed is not dormant`() {
         assertFalse(tea(lastBrewedAt = null).isDormant(now))
     }
+
+    @Test
+    fun `a tea quick-added and brewed up to three times needs details`() {
+        assertTrue(tea().copy(totalSessions = 3).needsDetails())
+    }
+
+    @Test
+    fun `a tea saved from its form never needs details`() {
+        assertFalse(tea().copy(editedAt = Instant.fromEpochSeconds(0)).needsDetails())
+    }
+
+    @Test
+    fun `a tea with any detail filled in needs no more`() {
+        assertFalse(tea().copy(origin = "Hangzhou").needsDetails())
+        assertFalse(tea().copy(photos = listOf("leaf.jpg")).needsDetails())
+    }
+
+    @Test
+    fun `a tea brewed four times stops asking for details`() {
+        assertFalse(tea().copy(totalSessions = 4).needsDetails())
+    }
 }

@@ -3,8 +3,10 @@ package dev.jketterer.leaflog.presentation.ui.screens.sessionreview
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.jketterer.leaflog.data.local.ImageStorage
+import dev.jketterer.leaflog.domain.models.BrewingVessel
 import dev.jketterer.leaflog.domain.models.Session
 import dev.jketterer.leaflog.domain.models.Steep
+import dev.jketterer.leaflog.domain.models.Tea
 import dev.jketterer.leaflog.domain.models.toggled
 import dev.jketterer.leaflog.domain.repositories.BrewingVesselRepository
 import dev.jketterer.leaflog.domain.repositories.TastingTagRepository
@@ -122,13 +124,12 @@ class SessionReviewViewModel(
                 val vsBest = compareWithBestUseCase(session)
                 val bestVesselId = (vsBest as? VsBest.Versus)?.best?.session?.vesselId
                 val tea = teaRepository.getById(session.session.teaId)
-                val teaType = tea?.let { teaTypeRepository.getById(it.teaTypeId) }
                 val vessel = brewingVesselRepository.getById(session.session.vesselId)
                 _state.update {
                     it.copy(
                         session = session,
                         tea = tea,
-                        header = TeaHeaderInfo(session.session.id, tea?.name, vessel?.name, teaType?.colorHex),
+                        header = header(session.session.id, tea, vessel),
                         vessel = vessel,
                         bestVessel = bestVesselId?.let { id -> brewingVesselRepository.getById(id) },
                         vsBest = vsBest,
@@ -137,12 +138,30 @@ class SessionReviewViewModel(
                         isLoading = false,
                     )
                 }
+                followTea(session.session.id, session.session.teaId)
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false) }
                 messages.failure(e, Res.string.couldnt_load_session)
             }
         }
     }
+
+    // Kept current, so details filled in from the card take it away on return, a new name included
+    private fun followTea(sessionId: String, teaId: String) {
+        viewModelScope.launch {
+            teaRepository.getByIdFlow(teaId).collect { tea ->
+                val header = header(sessionId, tea, _state.value.vessel)
+                _state.update { it.copy(tea = tea, header = header) }
+            }
+        }
+    }
+
+    private suspend fun header(sessionId: String, tea: Tea?, vessel: BrewingVessel?) = TeaHeaderInfo(
+        sessionId = sessionId,
+        teaName = tea?.name,
+        vesselName = vessel?.name,
+        colorHex = tea?.let { teaTypeRepository.getById(it.teaTypeId) }?.colorHex,
+    )
 
     private suspend fun saveSession(edit: (Session) -> Session) {
         editSessionUseCase(route.sessionId, edit = edit)

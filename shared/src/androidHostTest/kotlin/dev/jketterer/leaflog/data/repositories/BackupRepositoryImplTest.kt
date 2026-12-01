@@ -310,6 +310,19 @@ class BackupRepositoryImplTest {
     }
 
     @Test
+    fun `a tea saved from its form comes back saved`() = runTest {
+        val phone = Device("phone")
+        phone.seedJournal()
+        val teas = phone.database.teaDao()
+        teas.upsert(assertNotNull(teas.getById("tea")).copy(editedAt = Instant.fromEpochMilliseconds(7)))
+
+        val fresh = Device("fresh")
+        fresh.repository.import(phone.repository.export().getOrThrow()).getOrThrow()
+
+        assertEquals(7L, fresh.database.teaDao().getById("tea")?.editedAt?.toEpochMilliseconds())
+    }
+
+    @Test
     fun `a version 1 backup restores the sessions of a tea this device deleted and skips the rest`() =
         runTest {
             val device = Device("device")

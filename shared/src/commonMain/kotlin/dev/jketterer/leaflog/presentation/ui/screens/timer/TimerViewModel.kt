@@ -611,7 +611,7 @@ class TimerViewModel(
     private fun quickAddTea(name: String, teaTypeId: String) {
         _state.update { it.copy(showTeaPicker = false) }
         viewModelScope.launch {
-            createTeaUseCase(name = name, teaTypeId = teaTypeId)
+            createTeaUseCase(name = name, teaTypeId = teaTypeId, quickAdded = true)
                 .onSuccess { attachTea(it.id) }
                 .onFailure { messages.failure(it, Res.string.couldnt_save_tea) }
         }

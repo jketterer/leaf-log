@@ -402,6 +402,7 @@ private fun appEntryProvider(navigator: Navigator) = remember(navigator) {
                     if (route.logged) navigator.navigateUp(route)
                     else navigator.resetHome(NavRoute.HomeRoute(finishedSessionId))
                 },
+                onAddTeaDetails = { teaId -> navigator.navigate(NavRoute.EditTeaRoute(teaId)) },
             )
         }
 

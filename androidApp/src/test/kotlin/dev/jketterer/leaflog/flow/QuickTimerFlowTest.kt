@@ -23,8 +23,12 @@ import leaf_log.shared.generated.resources.navigate_up
 import leaf_log.shared.generated.resources.open_menu
 import leaf_log.shared.generated.resources.pause
 import leaf_log.shared.generated.resources.quick_timer
+import leaf_log.shared.generated.resources.review_add_details_title
+import leaf_log.shared.generated.resources.review_done
+import leaf_log.shared.generated.resources.review_finish_session
 import leaf_log.shared.generated.resources.review_how_was_steep_n
 import leaf_log.shared.generated.resources.review_next_in
+import leaf_log.shared.generated.resources.save
 import leaf_log.shared.generated.resources.start_brewing
 import leaf_log.shared.generated.resources.stop
 import leaf_log.shared.generated.resources.stop_timer_title
@@ -179,6 +183,27 @@ class QuickTimerFlowTest : FlowTest() {
         click("Green")
         click("Add Tea")
         assertTimerHandedTo("Bai Hao")
+    }
+
+    @Test
+    fun `a quick-added tea asks for its details at review until its form is saved`() {
+        launch()
+        startQuickTimer("1m")
+        click(text(Res.string.what_are_you_brewing))
+        click("Add new tea")
+        compose.onNode(hasSetTextAction()).performTextInput("Bai Hao")
+        click("Green")
+        click("Add Tea")
+        waitFor(text(Res.string.pause))
+        clock.advance(60.seconds)
+        click(text(Res.string.review_finish_session))
+
+        click(text(Res.string.review_add_details_title, "Bai Hao"))
+        // Saved as it came: answering at all is enough
+        click(text(Res.string.save))
+
+        waitFor(text(Res.string.review_done))
+        waitUntilGone(text(Res.string.review_add_details_title, "Bai Hao"))
     }
 
     @Test

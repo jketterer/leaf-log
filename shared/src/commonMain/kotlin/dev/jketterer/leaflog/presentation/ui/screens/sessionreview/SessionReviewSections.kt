@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,9 +27,11 @@ import androidx.compose.ui.unit.dp
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Award
 import compose.icons.feathericons.Check
+import compose.icons.feathericons.ChevronRight
 import compose.icons.feathericons.Clock
 import compose.icons.feathericons.Coffee
 import compose.icons.feathericons.Droplet
+import compose.icons.feathericons.Edit3
 import compose.icons.feathericons.Filter
 import compose.icons.feathericons.RefreshCw
 import compose.icons.feathericons.Thermometer
@@ -61,6 +64,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import leaf_log.shared.generated.resources.Res
 import leaf_log.shared.generated.resources.ic_tea_leaf
+import leaf_log.shared.generated.resources.review_add_details_body
+import leaf_log.shared.generated.resources.review_add_details_title
 import leaf_log.shared.generated.resources.review_best_from
 import leaf_log.shared.generated.resources.review_diff_leaf
 import leaf_log.shared.generated.resources.review_diff_temperature
@@ -179,6 +184,44 @@ internal fun VsBestSection(
                     )
                 }
             }
+        }
+    }
+}
+
+/** Asks for the rest of a tea quick-added mid-brew; a tap opens its form. */
+@Composable
+internal fun AddTeaDetailsCard(
+    teaName: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Icon(
+                imageVector = FeatherIcons.Edit3,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(Res.string.review_add_details_title, teaName),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    text = stringResource(Res.string.review_add_details_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                imageVector = FeatherIcons.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -335,6 +378,14 @@ private fun VsBestSectionMatchedPreview() {
             bestVessel = null,
             modifier = Modifier.padding(24.dp),
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun AddTeaDetailsCardPreview() {
+    LeafLogTheme {
+        AddTeaDetailsCard(teaName = "Dragon Well", onClick = {}, modifier = Modifier.padding(24.dp))
     }
 }
 

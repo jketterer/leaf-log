@@ -14,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -55,6 +56,15 @@ class BackupJsonTest {
         }
 
         assertEquals(backup, decodeBackup(encodeBackup(backup)))
+    }
+
+    @Test
+    fun `a version 6 backup reads its teas as never saved from their form`() {
+        val backup = decodeBackup(V1)
+        val v6 = encodeBackup(backup).replace("\"version\": $BACKUP_VERSION", "\"version\": 6")
+
+        assertEquals(backup, decodeBackup(v6))
+        assertTrue(backup.teas.isNotEmpty() && backup.teas.all { it.editedAt == null })
     }
 
     @Test
@@ -241,7 +251,7 @@ private val V1 = """
 }
 """
 
-/** A backup of version 2, 3 or 4 is version 6 with methods. */
+/** A backup of version 2, 3 or 4 is the current version with methods. */
 private fun String.asVersion(version: Int) =
     replace("\"version\": $BACKUP_VERSION", "\"version\": $version, \"methods\": []")
 

@@ -8,6 +8,7 @@ import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
+/** Adds a tea. One [quickAdded] mid-brew, by name and type alone, counts as not yet filled in. */
 class CreateTeaUseCase(
     private val teaRepository: TeaRepository,
     private val clock: Clock,
@@ -21,7 +22,8 @@ class CreateTeaUseCase(
         purchaseDate: LocalDate? = null,
         defaultTemperatureCelsius: Double? = null,
         description: String? = null,
-        photos: List<String> = emptyList()
+        photos: List<String> = emptyList(),
+        quickAdded: Boolean = false,
     ): Result<Tea> {
         // Validation
         if (name.isBlank()) {
@@ -53,8 +55,9 @@ class CreateTeaUseCase(
             lastBrewedAt = null,
             userId = null,
             syncStatus = SyncStatus.LOCAL_ONLY,
+            editedAt = now.takeUnless { quickAdded },
             createdAt = now,
-            updatedAt = now
+            updatedAt = now,
         )
 
         return try {

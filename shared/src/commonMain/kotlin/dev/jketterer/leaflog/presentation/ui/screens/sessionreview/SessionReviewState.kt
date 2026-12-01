@@ -4,6 +4,7 @@ import dev.jketterer.leaflog.domain.models.BrewingVessel
 import dev.jketterer.leaflog.domain.models.SessionWithSteeps
 import dev.jketterer.leaflog.domain.models.TastingTag
 import dev.jketterer.leaflog.domain.models.Tea
+import dev.jketterer.leaflog.domain.models.needsDetails
 import dev.jketterer.leaflog.domain.usecases.session.VsBest
 import dev.jketterer.leaflog.presentation.ui.components.session.TeaHeaderInfo
 
@@ -24,4 +25,8 @@ data class SessionReviewState(
     val editRating: Float = 0f,
     val editNotes: String = "",
     val isLoading: Boolean = true,
-)
+) {
+    /** A quick-added tea, never filled in, gets a card asking for the rest. */
+    val asksForDetails: Boolean
+        get() = tea?.needsDetails() == true
+}

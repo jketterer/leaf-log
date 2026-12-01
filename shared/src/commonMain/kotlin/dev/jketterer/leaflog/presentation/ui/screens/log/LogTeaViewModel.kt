@@ -385,7 +385,7 @@ class LogTeaViewModel(
 
     private fun handleQuickAddTeaSaved(name: String, teaTypeId: String) {
         viewModelScope.launch {
-            createTeaUseCase(name = name, teaTypeId = teaTypeId)
+            createTeaUseCase(name = name, teaTypeId = teaTypeId, quickAdded = true)
                 .onSuccess { tea -> selection.withLock { applyTea(tea) } }
                 .onFailure { messages.failure(it, Res.string.couldnt_save_tea) }
         }

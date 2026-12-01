@@ -1,5 +1,6 @@
 package dev.jketterer.leaflog.presentation.ui.screens.sessionreview
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +68,7 @@ import org.koin.core.parameter.parametersOf
 fun SessionReviewScreen(
     route: NavRoute.SessionReviewRoute,
     onNavigateToHome: (finishedSessionId: String) -> Unit,
+    onAddTeaDetails: (teaId: String) -> Unit,
     viewModel: SessionReviewViewModel = koinViewModel { parametersOf(route) },
 ) {
     val state by viewModel.state.collectAsState()
@@ -84,6 +86,7 @@ fun SessionReviewScreen(
     SessionReviewContent(
         state = state,
         onIntent = viewModel::onIntent,
+        onAddTeaDetails = onAddTeaDetails,
         snackbarHostState = snackbarHostState
     )
 }
@@ -92,6 +95,7 @@ fun SessionReviewScreen(
 private fun SessionReviewContent(
     state: SessionReviewState,
     onIntent: (SessionReviewIntent) -> Unit,
+    onAddTeaDetails: (teaId: String) -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val session = state.session
@@ -115,6 +119,7 @@ private fun SessionReviewContent(
                     session = session,
                     header = header,
                     onIntent = onIntent,
+                    onAddTeaDetails = onAddTeaDetails,
                     modifier = Modifier.fillMaxSize(),
                 )
 
@@ -179,6 +184,7 @@ private fun SessionReviewBody(
     session: SessionWithSteeps,
     header: TeaHeaderInfo,
     onIntent: (SessionReviewIntent) -> Unit,
+    onAddTeaDetails: (teaId: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -201,6 +207,13 @@ private fun SessionReviewBody(
             onSteepClick = { onIntent(SessionReviewIntent.SteepClicked(it)) },
             showCarriedOver = true,
         )
+
+        // Leaves on return from filling the tea in
+        AnimatedVisibility(visible = state.asksForDetails) {
+            state.tea?.let { tea ->
+                AddTeaDetailsCard(teaName = tea.name, onClick = { onAddTeaDetails(tea.id) })
+            }
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionHeader(stringResource(Res.string.review_note_header))
@@ -255,6 +268,7 @@ private fun SessionReviewPreview() {
                     id = "tea-1",
                     name = "Tie Guan Yin",
                     teaTypeId = "oolong",
+                    editedAt = PreviewInstant,
                     createdAt = PreviewInstant,
                     updatedAt = PreviewInstant,
                     syncStatus = SyncStatus.LOCAL_ONLY,

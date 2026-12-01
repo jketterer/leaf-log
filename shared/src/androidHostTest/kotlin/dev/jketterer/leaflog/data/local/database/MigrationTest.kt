@@ -298,6 +298,25 @@ class MigrationTest {
         )
         connection.close()
     }
+
+    @Test
+    fun `14 to 15 produces the exported version 15 schema and leaves every tea never edited`() {
+        val connection = createFromSchema(14)
+        connection.execSQL(
+            "INSERT INTO tea_type (id, name, colorHex, isSystemDefault, displayOrder, createdAt, updatedAt) " +
+                "VALUES ('green', 'Green', '#4CAF50', 1, 0, 0, 0)",
+        )
+        connection.execSQL(
+            "INSERT INTO tea (id, name, teaTypeId, photos, isFavorite, totalSessions, createdAt, updatedAt, " +
+                "syncStatus) VALUES ('tea', 'Dragon Well', 'green', '[]', 0, 0, 0, 0, 'LOCAL_ONLY')",
+        )
+
+        MIGRATION_14_15.migrate(connection)
+
+        assertSchemaMatches(connection, 15)
+        assertEquals(mapOf("tea" to listOf(null)), connection.rows("SELECT id, editedAt FROM tea"))
+        connection.close()
+    }
 }
 
 private fun SQLiteStatement.textOrNull(index: Int) = if (isNull(index)) null else getText(index)

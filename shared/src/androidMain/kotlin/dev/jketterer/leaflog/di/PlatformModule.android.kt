@@ -18,6 +18,7 @@ import dev.jketterer.leaflog.data.local.database.MIGRATION_10_11
 import dev.jketterer.leaflog.data.local.database.MIGRATION_11_12
 import dev.jketterer.leaflog.data.local.database.MIGRATION_12_13
 import dev.jketterer.leaflog.data.local.database.MIGRATION_13_14
+import dev.jketterer.leaflog.data.local.database.MIGRATION_14_15
 import dev.jketterer.leaflog.data.local.preferences.PreferencesDataStore
 import dev.jketterer.leaflog.domain.services.TimerLifecycleHandler
 import dev.jketterer.leaflog.domain.services.TimerNotificationService
@@ -52,6 +53,7 @@ actual fun platformModule(): Module = module {
                 MIGRATION_11_12,
                 MIGRATION_12_13,
                 MIGRATION_13_14,
+                MIGRATION_14_15,
             )
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)

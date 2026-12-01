@@ -32,7 +32,7 @@ expect object LeafLogDatabaseConstructor : RoomDatabaseConstructor<LeafLogDataba
         TastingTagEntity::class,
         SteepTagEntity::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = true,
 )
 @ConstructedBy(LeafLogDatabaseConstructor::class)

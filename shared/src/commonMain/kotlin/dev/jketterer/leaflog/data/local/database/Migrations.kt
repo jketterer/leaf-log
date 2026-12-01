@@ -372,3 +372,10 @@ val MIGRATION_13_14 = object : Migration(13, 14) {
         connection.execSQL("ALTER TABLE `tasting_tag` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0")
     }
 }
+
+// Teas say whether they were ever saved from their form, so one quick-added can ask for the rest
+val MIGRATION_14_15 = object : Migration(14, 15) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `tea` ADD COLUMN `editedAt` INTEGER")
+    }
+}

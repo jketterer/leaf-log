@@ -17,8 +17,8 @@ import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
- * The backup format, version 6: `data.json` in the archive. Frozen, like a migration: a change
- * here is version 7, with a reader for this one.
+ * The backup format, version 7: `data.json` in the archive. Frozen, like a migration: a change
+ * here is version 8, with a reader for this one.
  *
  * It carries facts only. Stats are recomputed on import, and deleted rows travel so that what
  * points at them still restores. Photo paths name entries in the archive.
@@ -39,11 +39,12 @@ data class Backup(
     val preferences: BackupPreferences? = null,
 )
 
-const val BACKUP_VERSION = 6
+const val BACKUP_VERSION = 7
 
 // Field names match the entities, so version 1 (the entities themselves) decodes into these.
 // Defaults cover what version 1 lacked, what version 2 lacked: plans, rinses and tags, and what
-// version 3 lacked: session notes, and what version 5 lacked: when a tag was last edited.
+// version 3 lacked: session notes, what version 5 lacked: when a tag was last edited, and what
+// version 6 lacked: when a tea was last saved from its form.
 
 @Serializable
 data class BackupTeaType(
@@ -86,6 +87,7 @@ data class BackupTea(
     val photos: List<String> = emptyList(),
     val isFavorite: Boolean = false,
     val finishedAt: Instant? = null,
+    val editedAt: Instant? = null,
     val createdAt: Instant,
     val updatedAt: Instant,
     val deletedAt: Instant? = null,

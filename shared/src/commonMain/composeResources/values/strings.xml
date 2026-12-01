@@ -459,6 +459,9 @@
     <string name="review_diff_vessel">Vessel</string>
     <string name="review_diff_water_type">Water type</string>
     <string name="review_tea_bag">Tea bag</string>
+    <!-- A card for a tea quick-added mid-brew: "Add details for Dragon Well" -->
+    <string name="review_add_details_title">Add details for %1$s</string>
+    <string name="review_add_details_body">It was added by name alone. Fill in where it's from, who made it and when you bought it.</string>
 
     <!-- Tasting tags -->
     <string name="tag_floral">Floral</string>

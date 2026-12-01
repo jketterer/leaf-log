@@ -45,6 +45,7 @@ data class TeaEntity(
     val averageRating: Float? = null,
     val lastBrewedAt: Instant? = null,
     val finishedAt: Instant? = null,
+    val editedAt: Instant? = null,
 
     val userId: String? = null,
     val createdAt: Instant,

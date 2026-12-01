@@ -37,6 +37,7 @@ class EditTeaUseCase(
             )
         }
 
+        val now = clock.now()
         val updatedTea = existingTea.copy(
             name = name.trim(),
             teaTypeId = teaTypeId,
@@ -46,7 +47,8 @@ class EditTeaUseCase(
             defaultTemperatureCelsius = defaultTemperatureCelsius,
             description = description,
             photos = photos,
-            updatedAt = clock.now(),
+            editedAt = now,
+            updatedAt = now,
         )
 
         return try {

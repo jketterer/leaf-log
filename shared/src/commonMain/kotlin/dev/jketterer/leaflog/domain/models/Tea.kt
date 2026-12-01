@@ -24,6 +24,8 @@ data class Tea(
     val averageRating: Float? = null,
     val lastBrewedAt: Instant? = null,
     val finishedAt: Instant? = null,
+    // When the tea was last saved from its form; null for one quick-added and never filled in
+    val editedAt: Instant? = null,
 
     val userId: String? = null,
     val createdAt: Instant,
@@ -49,3 +51,13 @@ fun Tea.isDormant(now: Instant): Boolean {
 }
 
 private val DORMANT_AFTER = 60.days
+
+/**
+ * A tea quick-added mid-brew and left as it came: never saved from its form, with nothing beyond a
+ * name and type, and new enough that asking for the rest still makes sense.
+ */
+fun Tea.needsDetails(): Boolean =
+    editedAt == null && origin == null && producer == null && purchaseDate == null &&
+        description == null && photos.isEmpty() && totalSessions <= NEEDS_DETAILS_UNTIL_SESSIONS
+
+private const val NEEDS_DETAILS_UNTIL_SESSIONS = 3
